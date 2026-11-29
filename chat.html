@@ -112,8 +112,8 @@
 
     .composer textarea {
       flex: 1;
-      resize: none;
       min-width: 0;
+      resize: none;
       min-height: 45px;
       max-height: 150px;
       padding: 12px;
@@ -127,7 +127,7 @@
     .model-select {
       align-self: flex-end;
       min-height: 45px;
-      max-width: 155px;
+      max-width: 160px;
       padding: 0 10px;
       background: #292938;
       color: white;
@@ -149,7 +149,8 @@
       cursor: pointer;
     }
 
-    .send:disabled {
+    .send:disabled,
+    .model-select:disabled {
       opacity: .5;
       cursor: not-allowed;
     }
@@ -202,7 +203,7 @@
 
     <div class="account">
       <span id="username">Загрузка...</span>
-      <span id="credits">🐾 ...</span>
+      <span id="credits">🐾 Загрузка...</span>
       <button class="logout" id="logoutButton">Выйти</button>
     </div>
   </header>
@@ -225,7 +226,11 @@
         required
       ></textarea>
 
-      <select class="model-select" id="modelSelect" aria-label="Выбор модели">
+      <select
+        class="model-select"
+        id="modelSelect"
+        aria-label="Выбор модели"
+      >
         <option value="kotost-1.1">🐱 Kotost 1.1</option>
       </select>
 
