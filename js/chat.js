@@ -1,11 +1,9 @@
 
 const SUPABASE_URL = "https://mrxxueoqdrqtbslrsbjw.supabase.co";
-
-const SUPABASE_KEY =
-  "sb_publishable_1ECYtGs_MCGe4IirZqjgEQ_1Zpdg76P";
+const SUPABASE_KEY = "sb_publishable_1ECYtGs_MCGe4IirZqjgEQ_1Zpdg76P";
 
 const FUNCTION_URL =
-  `${SUPABASE_URL}/functions/v1/kotostchat`;
+  "https://mrxxueoqdrqtbslrsbjw.supabase.co/functions/v1/quick-handler";
 
 const messages = document.getElementById("messages");
 const input = document.getElementById("messageInput");
@@ -13,210 +11,135 @@ const form = document.getElementById("chatForm");
 const sendButton = document.getElementById("sendButton");
 const status = document.getElementById("status");
 const usernameElement = document.getElementById("username");
-const logoutButton = document.getElementById("logoutButton");
+const logoutButton = document.getElementById("logout");
 const welcome = document.getElementById("welcome");
 const creditsElement = document.getElementById("credits");
 const modelSelect = document.getElementById("modelSelect");
 
 let accessToken = localStorage.getItem("kotost_access_token");
 let refreshToken = localStorage.getItem("kotost_refresh_token");
-
-const username = localStorage.getItem("kotost_username");
-
-let refreshingPromise = null;
-
-// ========================================
-// АВТОРИЗАЦИЯ
-// ========================================
+let isSending = false;
 
 if (!accessToken || !refreshToken) {
   window.location.href = "login.html";
 }
 
+// Имя пользователя
 if (usernameElement) {
-  usernameElement.textContent = username || "Пользователь";
+  usernameElement.textContent =
+    localStorage.getItem("kotost_username") || "Пользователь";
 }
 
-// ========================================
-// ВЫХОД
-// ========================================
-
-function logout() {
-  localStorage.removeItem("kotost_access_token");
-  localStorage.removeItem("kotost_refresh_token");
-  localStorage.removeItem("kotost_username");
-
-  window.location.href = "login.html";
-}
-
+// Выход из аккаунта
 if (logoutButton) {
-  logoutButton.addEventListener("click", logout);
+  logoutButton.addEventListener("click", () => {
+    localStorage.removeItem("kotost_access_token");
+    localStorage.removeItem("kotost_refresh_token");
+    localStorage.removeItem("kotost_username");
+
+    window.location.href = "login.html";
+  });
 }
 
-// ========================================
-// ОБНОВЛЕНИЕ ТОКЕНА
-// ========================================
-
+// Обновление сессии
 async function refreshSession() {
-  if (refreshingPromise) {
-    return refreshingPromise;
+  const response = await fetch(
+    `${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: SUPABASE_KEY
+      },
+      body: JSON.stringify({
+        refresh_token: refreshToken
+      })
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok || !data.access_token || !data.refresh_token) {
+    throw new Error("Не удалось обновить сессию. Войдите заново.");
   }
 
-  refreshingPromise = (async () => {
-    if (!refreshToken) {
-      logout();
-      throw new Error("Нет токена обновления. Войдите заново.");
-    }
+  accessToken = data.access_token;
+  refreshToken = data.refresh_token;
 
-    let response;
+  localStorage.setItem("kotost_access_token", accessToken);
+  localStorage.setItem("kotost_refresh_token", refreshToken);
 
-    try {
-      response = await fetch(
-        `${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": SUPABASE_KEY
-          },
-          body: JSON.stringify({
-            refresh_token: refreshToken
-          })
-        }
-      );
-    } catch (error) {
-      console.error("Refresh network error:", error);
-      throw new Error("Не удалось связаться с сервером авторизации.");
-    }
-
-    let data;
-
-    try {
-      data = await response.json();
-    } catch {
-      throw new Error("Некорректный ответ сервера авторизации.");
-    }
-
-    if (
-      !response.ok ||
-      !data.access_token ||
-      !data.refresh_token
-    ) {
-      console.error("Refresh error:", data);
-      logout();
-      throw new Error("Сессия истекла. Войдите заново.");
-    }
-
-    accessToken = data.access_token;
-    refreshToken = data.refresh_token;
-
-    localStorage.setItem("kotost_access_token", accessToken);
-    localStorage.setItem("kotost_refresh_token", refreshToken);
-
-    return accessToken;
-  })();
-
-  try {
-    return await refreshingPromise;
-  } finally {
-    refreshingPromise = null;
-  }
+  return accessToken;
 }
 
-// ========================================
-// АВТОРИЗОВАННЫЕ ЗАПРОСЫ SUPABASE REST
-// ========================================
-
+// Авторизованный запрос к Supabase REST API
 async function authorizedFetch(url, options = {}) {
-  const makeRequest = (token) => {
-    const headers = new Headers(options.headers || {});
-
-    headers.set("apikey", SUPABASE_KEY);
-    headers.set("Authorization", `Bearer ${token}`);
-
-    return fetch(url, {
-      ...options,
-      headers
-    });
+  const headers = {
+    ...(options.headers || {}),
+    apikey: SUPABASE_KEY,
+    Authorization: `Bearer ${accessToken}`
   };
 
-  let response;
-
-  try {
-    response = await makeRequest(accessToken);
-  } catch (error) {
-    console.error("Network error:", error);
-
-    throw new Error(
-      "Не удалось связаться с сервером. Проверь интернет."
-    );
-  }
+  let response = await fetch(url, {
+    ...options,
+    headers
+  });
 
   if (response.status === 401) {
     await refreshSession();
 
-    try {
-      response = await makeRequest(accessToken);
-    } catch (error) {
-      console.error("Retry network error:", error);
-      throw new Error("Не удалось повторить запрос.");
-    }
+    headers.Authorization = `Bearer ${accessToken}`;
+
+    response = await fetch(url, {
+      ...options,
+      headers
+    });
   }
 
   return response;
 }
 
-// ========================================
-// ЗАГРУЗКА БАЛАНСА
-// ========================================
-
+// Загрузка баланса котенят
 async function loadCredits() {
-  const response = await authorizedFetch(
-    `${SUPABASE_URL}/rest/v1/rpc/kotost_get_credits`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({})
-    }
-  );
-
-  let data;
+  if (!creditsElement) return;
 
   try {
-    data = await response.json();
-  } catch {
-    throw new Error("Некорректный ответ сервера баланса.");
-  }
-
-  if (!response.ok) {
-    console.error("Credits error:", data);
-
-    throw new Error(
-      data.message || data.error || "Не удалось загрузить котены."
+    const response = await authorizedFetch(
+      `${SUPABASE_URL}/rest/v1/rpc/kotost_get_credits`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: "{}"
+      }
     );
-  }
 
-  if (creditsElement) {
-    creditsElement.textContent = `${data.balance} котенов`;
-  }
+    const data = await response.json();
 
-  return data.balance;
+    if (!response.ok) {
+      throw new Error(data.message || data.error || "Не удалось загрузить баланс");
+    }
+
+    const balance =
+      typeof data === "number"
+        ? data
+        : data.balance;
+
+    creditsElement.textContent =
+      `${Number(balance).toLocaleString("ru-RU")} 🧶`;
+
+  } catch (error) {
+    console.error("Ошибка баланса:", error);
+    creditsElement.textContent = "Баланс недоступен";
+  }
 }
 
-// ========================================
-// ДОБАВЛЕНИЕ СООБЩЕНИЯ
-// ========================================
-
-function addMessage(text, type) {
-  if (welcome && welcome.isConnected) {
-    welcome.remove();
-  }
-
+// Добавление сообщения в чат
+function addMessage(role, text) {
   const message = document.createElement("div");
 
-  message.className = `message ${type}`;
+  message.className = `message ${role}`;
   message.textContent = text;
 
   messages.appendChild(message);
@@ -225,165 +148,131 @@ function addMessage(text, type) {
   return message;
 }
 
-// ========================================
-// ЗАПРОС К КОТОСТИ AI
-// ========================================
-
-async function sendMessage(messageText) {
-  async function makeFunctionRequest(token) {
-    return fetch(FUNCTION_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "text/plain"
-      },
-      body: JSON.stringify({
-        message: messageText,
-        model: modelSelect?.value || "kotost-1.1",
-        accessToken: token
-      })
-    });
-  }
-
-  let response;
-
-  try {
-    response = await makeFunctionRequest(accessToken);
-  } catch (error) {
-    console.error("Kotost network error:", error);
-
-    throw new Error(
-      "Не удалось связаться с Котость AI. Проверь соединение."
-    );
-  }
-
-  // Если сессия истекла, обновляем токен
-  if (response.status === 401) {
-    await refreshSession();
-
-    try {
-      response = await makeFunctionRequest(accessToken);
-    } catch (error) {
-      console.error("Kotost retry error:", error);
-
-      throw new Error(
-        "Не удалось повторить запрос после обновления сессии."
-      );
-    }
-  }
-
-  let data;
-
-  try {
-    data = await response.json();
-  } catch {
-    throw new Error(
-      `Некорректный ответ сервера: ${response.status}`
-    );
-  }
-
-  if (!response.ok) {
-    if (
-      typeof data.balance === "number" &&
-      creditsElement
-    ) {
-      creditsElement.textContent = `${data.balance} котенов`;
-    }
-
-    throw new Error(
-      data.error || `Ошибка сервера: ${response.status}`
-    );
-  }
-
-  if (
-    typeof data.answer !== "string" ||
-    !data.answer.trim()
-  ) {
-    throw new Error("ИИ не вернул ответ.");
-  }
-
-  if (
-    creditsElement &&
-    typeof data.balance === "number"
-  ) {
-    creditsElement.textContent = `${data.balance} котенов`;
-  }
-
-  return data.answer;
+// Отправка запроса к Kotost AI
+async function makeFunctionRequest(messageText, token) {
+  return fetch(FUNCTION_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "text/plain"
+    },
+    body: JSON.stringify({
+      message: messageText,
+      model: modelSelect?.value || "kotost-1.1",
+      accessToken: token
+    })
+  });
 }
 
-// ========================================
-// ОТПРАВКА СООБЩЕНИЯ
-// ========================================
+// Получение ответа от ИИ
+async function sendMessage(messageText) {
+  let response = await makeFunctionRequest(messageText, accessToken);
 
+  // Если токен устарел, обновляем его и повторяем запрос
+  if (response.status === 401) {
+    await refreshSession();
+    response = await makeFunctionRequest(messageText, accessToken);
+  }
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    const errorMessage =
+      data.error ||
+      data.message ||
+      data.msg ||
+      `Ошибка сервера: ${response.status}`;
+
+    throw new Error(errorMessage);
+  }
+
+  if (!data.answer) {
+    throw new Error("Сервер не вернул ответ ИИ.");
+  }
+
+  return data;
+}
+
+// Обработка отправки сообщения
 if (form) {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
 
+    if (isSending) return;
+
     const messageText = input.value.trim();
 
-    if (!messageText || sendButton.disabled) {
+    if (!messageText) return;
+
+    if (messageText.length > 4000) {
+      status.textContent = "Сообщение слишком длинное. Максимум 4000 символов.";
       return;
     }
 
-    addMessage(messageText, "user-message");
+    isSending = true;
+    sendButton.disabled = true;
+
+    if (welcome) {
+      welcome.style.display = "none";
+    }
+
+    addMessage("user", messageText);
 
     input.value = "";
-    input.focus();
 
-    sendButton.disabled = true;
-    status.textContent = "Котость AI думает...";
+    const loadingMessage = addMessage("assistant", "🐱 Котость думает...");
 
-    const loadingMessage = addMessage(
-      "Печатает...",
-      "ai-message"
-    );
+    status.textContent = "Отправляем сообщение...";
 
     try {
-      const answer = await sendMessage(messageText);
+      const data = await sendMessage(messageText);
 
-      loadingMessage.textContent = answer;
-      status.textContent = "";
+      loadingMessage.textContent = data.answer;
+
+      if (typeof data.balance === "number") {
+        creditsElement.textContent =
+          `${data.balance.toLocaleString("ru-RU")} 🧶`;
+      } else {
+        await loadCredits();
+      }
+
+      status.textContent =
+        `Модель: ${data.model || "Kotost 1.1"} · Стоимость: ${data.cost ?? 10} котенят`;
 
     } catch (error) {
-      loadingMessage.textContent = `Ошибка: ${error.message}`;
+      console.error("Ошибка чата:", error);
+
+      loadingMessage.textContent =
+        `Ошибка: ${error.message}`;
+
       status.textContent = "Не удалось получить ответ.";
 
-      console.error("Kotost AI:", error);
+      await loadCredits();
 
     } finally {
+      isSending = false;
       sendButton.disabled = false;
       input.focus();
-      messages.scrollTop = messages.scrollHeight;
     }
   });
 }
 
-// ========================================
-// ENTER И SHIFT + ENTER
-// ========================================
-
+// Enter отправляет сообщение, Shift + Enter переносит строку
 if (input) {
   input.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && !event.shiftKey) {
+    if (
+      event.key === "Enter" &&
+      !event.shiftKey &&
+      !event.isComposing
+    ) {
       event.preventDefault();
       form.requestSubmit();
     }
   });
 }
 
-// ========================================
-// ЗАПУСК ЧАТА
-// ========================================
-
+// Запуск чата
 async function initializeChat() {
-  try {
-    await loadCredits();
-    status.textContent = "";
-
-  } catch (error) {
-    console.error("Chat initialization:", error);
-    status.textContent = error.message;
-  }
+  await loadCredits();
 }
 
 initializeChat();
