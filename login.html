@@ -2,152 +2,114 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Вход | Kotost AI</title>
-    <link rel="stylesheet" href="css/style.css">
-
-    <style>
-        body {
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-
-        .login-card {
-            width: 100%;
-            max-width: 420px;
-            padding: 36px;
-            border: 1px solid #343044;
-            border-radius: 20px;
-            background: #171522;
-        }
-
-        .login-card h1 {
-            margin-bottom: 8px;
-            color: white;
-        }
-
-        .login-card p {
-            color: #aaa5ba;
-            margin-bottom: 28px;
-        }
-
-        .login-card label {
-            display: block;
-            color: #ddd8eb;
-            margin-bottom: 6px;
-        }
-
-        .login-card input {
-            box-sizing: border-box;
-            width: 100%;
-            padding: 14px;
-            margin: 0 0 18px;
-            border: 1px solid #393449;
-            border-radius: 10px;
-            background: #211e2d;
-            color: white;
-            font-size: 15px;
-        }
-
-        .login-card input:focus {
-            outline: none;
-            border-color: #9165e8;
-        }
-
-        .login-card button {
-            width: 100%;
-            padding: 14px;
-            border: none;
-            border-radius: 10px;
-            background: #9165e8;
-            color: white;
-            font-size: 16px;
-            cursor: pointer;
-        }
-
-        .login-card button:hover {
-            background: #a47af3;
-        }
-
-        .login-footer {
-            margin-top: 22px;
-            text-align: center;
-            color: #aaa5ba;
-        }
-
-        .login-card a {
-            color: #b99aff;
-            text-decoration: none;
-        }
-
-        .login-card a:hover {
-            text-decoration: underline;
-        }
-
-        .message {
-            margin-top: 16px;
-            color: #ffb6b6;
-            text-align: center;
-            font-size: 14px;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Вход — Kotost AI</title>
+  <link rel="stylesheet" href="css/style.css">
 </head>
-
 <body>
 
-    <main class="login-card">
-        <h1>Вход в Kotost AI</h1>
-        <p>Войди в аккаунт, чтобы продолжить.</p>
+  <main class="auth-container">
+    <h1>Kotost AI</h1>
+    <h2>Вход в аккаунт</h2>
 
-        <form id="loginForm">
+    <form id="loginForm">
+      <label for="username">Логин</label>
+      <input
+        id="username"
+        type="text"
+        minlength="3"
+        maxlength="20"
+        pattern="[A-Za-z0-9_]+"
+        autocomplete="username"
+        required
+      >
 
-            <label for="username">Логин</label>
-            <input
-                id="username"
-                type="text"
-                placeholder="Твой логин"
-                autocomplete="username"
-                required
-            >
+      <label for="password">Пароль</label>
+      <input
+        id="password"
+        type="password"
+        autocomplete="current-password"
+        required
+      >
 
-            <label for="password">Пароль</label>
-            <input
-                id="password"
-                type="password"
-                placeholder="Твой пароль"
-                autocomplete="current-password"
-                required
-            >
+      <button type="submit" id="loginButton">Войти</button>
+    </form>
 
-            <button type="submit">Войти</button>
+    <p id="message"></p>
 
-        </form>
+    <p>Нет аккаунта? <a href="register.html">Зарегистрироваться</a></p>
+    <a href="index.html">На главную</a>
+  </main>
 
-        <div id="message" class="message"></div>
+  <script>
+    const FUNCTION_URL =
+      "https://mrxxueoqdrqtbslrsbjw.supabase.co/functions/v1/kotost-auth";
 
-        <div class="login-footer">
-            Нет аккаунта?
-            <a href="register.html">Регистрация</a>
+    const SUPABASE_KEY =
+      "sb_publishable_1ECYtGs_MCGe4IirZqjgEQ_1Zpdg76P";
 
-            <p>
-                <a href="index.html">← На главную</a>
-            </p>
-        </div>
-    </main>
+    const form = document.getElementById("loginForm");
+    const message = document.getElementById("message");
+    const button = document.getElementById("loginButton");
 
-    <script>
-        document.getElementById("loginForm")
-            .addEventListener("submit", function(event) {
-                event.preventDefault();
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
 
-                document.getElementById("message").textContent =
-                    "Авторизация пока не подключена. Скоро здесь появится Supabase!";
-            });
-    </script>
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value;
+
+      message.textContent = "Выполняется вход...";
+      button.disabled = true;
+
+      try {
+        const response = await fetch(FUNCTION_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": SUPABASE_KEY
+          },
+          body: JSON.stringify({
+            action: "login",
+            username,
+            password
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Не удалось войти");
+        }
+
+        if (data.access_token && data.refresh_token) {
+          localStorage.setItem(
+            "kotost_access_token",
+            data.access_token
+          );
+
+          localStorage.setItem(
+            "kotost_refresh_token",
+            data.refresh_token
+          );
+        }
+
+        localStorage.setItem(
+          "kotost_username",
+          data.user.username
+        );
+
+        message.textContent = "Вход выполнен!";
+
+        window.location.href = "index.html";
+
+      } catch (error) {
+        message.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
 
 </body>
 </html>
