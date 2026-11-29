@@ -1,0 +1,194 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Регистрация | Kotost AI</title>
+    <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .register-card {
+            width: 100%;
+            max-width: 420px;
+            padding: 36px;
+            border: 1px solid #343044;
+            border-radius: 20px;
+            background: #171522;
+        }
+
+        .register-card h1 {
+            color: white;
+            margin-bottom: 8px;
+        }
+
+        .register-card p {
+            color: #aaa5ba;
+            margin-bottom: 24px;
+        }
+
+        .register-card label {
+            display: block;
+            color: #ddd8eb;
+            margin-bottom: 6px;
+        }
+
+        .register-card input {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 14px;
+            margin-bottom: 18px;
+            border: 1px solid #393449;
+            border-radius: 10px;
+            background: #211e2d;
+            color: white;
+            font-size: 15px;
+        }
+
+        .register-card input:focus {
+            outline: none;
+            border-color: #9165e8;
+        }
+
+        .register-card button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            background: #9165e8;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .register-card button:hover {
+            background: #a47af3;
+        }
+
+        .register-footer {
+            margin-top: 22px;
+            text-align: center;
+            color: #aaa5ba;
+        }
+
+        .register-card a {
+            color: #b99aff;
+            text-decoration: none;
+        }
+
+        .register-card a:hover {
+            text-decoration: underline;
+        }
+
+        .message {
+            margin-top: 16px;
+            color: #ffb6b6;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .hint {
+            font-size: 12px;
+            margin-top: -12px;
+            margin-bottom: 18px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="register-card">
+        <h1>Создать аккаунт</h1>
+        <p>Присоединяйся к Kotost AI!</p>
+
+        <form id="registerForm">
+
+            <label for="username">Логин</label>
+            <input
+                id="username"
+                type="text"
+                placeholder="Придумай логин"
+                minlength="3"
+                maxlength="20"
+                pattern="[A-Za-z0-9_]+"
+                autocomplete="username"
+                required
+            >
+
+            <div class="hint">
+                От 3 до 20 символов: английские буквы,
+                цифры и нижнее подчёркивание.
+            </div>
+
+            <label for="password">Пароль</label>
+            <input
+                id="password"
+                type="password"
+                placeholder="Придумай пароль"
+                minlength="8"
+                autocomplete="new-password"
+                required
+            >
+
+            <label for="confirmPassword">Повтори пароль</label>
+            <input
+                id="confirmPassword"
+                type="password"
+                placeholder="Повтори пароль"
+                minlength="8"
+                autocomplete="new-password"
+                required
+            >
+
+            <button type="submit">Зарегистрироваться</button>
+
+        </form>
+
+        <div id="message" class="message"></div>
+
+        <div class="register-footer">
+            Уже есть аккаунт?
+            <a href="login.html">Войти</a>
+
+            <p>
+                <a href="index.html">← На главную</a>
+            </p>
+        </div>
+    </main>
+
+    <script>
+        const form = document.getElementById("registerForm");
+        const message = document.getElementById("message");
+
+        form.addEventListener("submit", function(event) {
+            event.preventDefault();
+
+            const username =
+                document.getElementById("username").value.trim();
+
+            const password =
+                document.getElementById("password").value;
+
+            const confirmPassword =
+                document.getElementById("confirmPassword").value;
+
+            if (password !== confirmPassword) {
+                message.textContent = "Пароли не совпадают!";
+                return;
+            }
+
+            message.textContent =
+                "Регистрация пока не подключена. Скоро появится Supabase!";
+        });
+    </script>
+
+</body>
+</html>
