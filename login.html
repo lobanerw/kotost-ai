@@ -5,15 +5,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Вход — Kotost AI</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/auth.css">
 </head>
-<body>
+<body class="auth-page">
 
-  <main class="auth-container">
-    <h1>Kotost AI</h1>
-    <h2>Вход в аккаунт</h2>
+  <main class="auth-card">
+    <h1 class="auth-logo">Kotost AI</h1>
+    <p class="auth-subtitle">Рады видеть тебя снова!</p>
 
-    <form id="loginForm">
+    <form class="auth-form" id="loginForm">
       <label for="username">Логин</label>
       <input
         id="username"
@@ -21,6 +21,7 @@
         minlength="3"
         maxlength="20"
         pattern="[A-Za-z0-9_]+"
+        placeholder="Твой логин"
         autocomplete="username"
         required
       >
@@ -29,17 +30,22 @@
       <input
         id="password"
         type="password"
+        placeholder="Твой пароль"
         autocomplete="current-password"
         required
       >
 
-      <button type="submit" id="loginButton">Войти</button>
+      <button class="auth-button" type="submit" id="loginButton">
+        Войти
+      </button>
     </form>
 
-    <p id="message"></p>
+    <p class="auth-message" id="message"></p>
 
-    <p>Нет аккаунта? <a href="register.html">Зарегистрироваться</a></p>
-    <a href="index.html">На главную</a>
+    <nav class="auth-links">
+      <span>Нет аккаунта? <a href="register.html">Зарегистрироваться</a></span>
+      <a href="index.html">На главную</a>
+    </nav>
   </main>
 
   <script>
@@ -82,25 +88,11 @@
           throw new Error(data.error || "Не удалось войти");
         }
 
-        if (data.access_token && data.refresh_token) {
-          localStorage.setItem(
-            "kotost_access_token",
-            data.access_token
-          );
-
-          localStorage.setItem(
-            "kotost_refresh_token",
-            data.refresh_token
-          );
-        }
-
-        localStorage.setItem(
-          "kotost_username",
-          data.user.username
-        );
+        localStorage.setItem("kotost_access_token", data.access_token);
+        localStorage.setItem("kotost_refresh_token", data.refresh_token);
+        localStorage.setItem("kotost_username", data.user.username);
 
         message.textContent = "Вход выполнен!";
-
         window.location.href = "index.html";
 
       } catch (error) {
