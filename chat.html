@@ -21,6 +21,10 @@
       flex-direction: column;
     }
 
+    @supports (height: 100dvh) {
+      body { height: 100dvh; min-height: 0; }
+    }
+
     header {
       min-height: 65px;
       padding: 12px 20px;
@@ -81,7 +85,7 @@
 
     .chat {
       flex: 1;
-      min-height: 350px;
+      min-height: 0;
       display: flex;
       flex-direction: column;
       background: #191e2b;
@@ -215,7 +219,7 @@
   <main>
     <div class="chat">
 
-      <div id="messages">
+      <div id="messages" role="log" aria-label="Сообщения чата" aria-live="polite">
         <div id="welcome">
           <h2>Привет! Я Kotost AI 🐱</h2>
           <p>Задай мне любой вопрос.</p>
@@ -223,17 +227,19 @@
         </div>
       </div>
 
-      <div id="status">Kotost 1.1 готов к работе</div>
+      <div id="status" role="status">Kotost 1.1 готов к работе</div>
 
       <form id="chatForm">
         <textarea
           id="messageInput"
           placeholder="Напиши сообщение..."
           rows="1"
+          maxlength="4000"
+          aria-label="Сообщение"
           required
         ></textarea>
 
-        <select class="model-select" id="modelSelect">
+        <select class="model-select" id="modelSelect" aria-label="Модель ИИ">
           <option value="kotost-1.1">🐱 Kotost 1.1</option>
         </select>
 
@@ -243,7 +249,7 @@
     </div>
   </main>
 
-  <script src="js/chat.js"></script>
+  <script src="js/chat.js?v=20261129-2"></script>
 
 </body>
 </html>
