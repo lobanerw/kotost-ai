@@ -2,193 +2,138 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Регистрация | Kotost AI</title>
-    <link rel="stylesheet" href="css/style.css">
-
-    <style>
-        body {
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-
-        .register-card {
-            width: 100%;
-            max-width: 420px;
-            padding: 36px;
-            border: 1px solid #343044;
-            border-radius: 20px;
-            background: #171522;
-        }
-
-        .register-card h1 {
-            color: white;
-            margin-bottom: 8px;
-        }
-
-        .register-card p {
-            color: #aaa5ba;
-            margin-bottom: 24px;
-        }
-
-        .register-card label {
-            display: block;
-            color: #ddd8eb;
-            margin-bottom: 6px;
-        }
-
-        .register-card input {
-            box-sizing: border-box;
-            width: 100%;
-            padding: 14px;
-            margin-bottom: 18px;
-            border: 1px solid #393449;
-            border-radius: 10px;
-            background: #211e2d;
-            color: white;
-            font-size: 15px;
-        }
-
-        .register-card input:focus {
-            outline: none;
-            border-color: #9165e8;
-        }
-
-        .register-card button {
-            width: 100%;
-            padding: 14px;
-            border: none;
-            border-radius: 10px;
-            background: #9165e8;
-            color: white;
-            font-size: 16px;
-            cursor: pointer;
-        }
-
-        .register-card button:hover {
-            background: #a47af3;
-        }
-
-        .register-footer {
-            margin-top: 22px;
-            text-align: center;
-            color: #aaa5ba;
-        }
-
-        .register-card a {
-            color: #b99aff;
-            text-decoration: none;
-        }
-
-        .register-card a:hover {
-            text-decoration: underline;
-        }
-
-        .message {
-            margin-top: 16px;
-            color: #ffb6b6;
-            text-align: center;
-            font-size: 14px;
-        }
-
-        .hint {
-            font-size: 12px;
-            margin-top: -12px;
-            margin-bottom: 18px;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Регистрация — Kotost AI</title>
+  <link rel="stylesheet" href="css/auth.css">
 </head>
+<body class="auth-page">
 
-<body>
+  <main class="auth-card">
+    <h1 class="auth-logo">Kotost AI</h1>
+    <p class="auth-subtitle">Создай свой аккаунт</p>
 
-    <main class="register-card">
-        <h1>Создать аккаунт</h1>
-        <p>Присоединяйся к Kotost AI!</p>
+    <form class="auth-form" id="registerForm">
+      <label for="username">Логин</label>
+      <input
+        id="username"
+        type="text"
+        minlength="3"
+        maxlength="20"
+        pattern="[A-Za-z0-9_]+"
+        placeholder="Придумай логин"
+        autocomplete="username"
+        required
+      >
 
-        <form id="registerForm">
+      <label for="password">Пароль</label>
+      <input
+        id="password"
+        type="password"
+        minlength="8"
+        maxlength="128"
+        placeholder="Минимум 8 символов"
+        autocomplete="new-password"
+        required
+      >
 
-            <label for="username">Логин</label>
-            <input
-                id="username"
-                type="text"
-                placeholder="Придумай логин"
-                minlength="3"
-                maxlength="20"
-                pattern="[A-Za-z0-9_]+"
-                autocomplete="username"
-                required
-            >
+      <label for="confirmPassword">Повтори пароль</label>
+      <input
+        id="confirmPassword"
+        type="password"
+        minlength="8"
+        maxlength="128"
+        placeholder="Повтори пароль"
+        autocomplete="new-password"
+        required
+      >
 
-            <div class="hint">
-                От 3 до 20 символов: английские буквы,
-                цифры и нижнее подчёркивание.
-            </div>
+      <button class="auth-button" type="submit" id="registerButton">
+        Зарегистрироваться
+      </button>
+    </form>
 
-            <label for="password">Пароль</label>
-            <input
-                id="password"
-                type="password"
-                placeholder="Придумай пароль"
-                minlength="8"
-                autocomplete="new-password"
-                required
-            >
+    <p class="auth-message" id="message"></p>
 
-            <label for="confirmPassword">Повтори пароль</label>
-            <input
-                id="confirmPassword"
-                type="password"
-                placeholder="Повтори пароль"
-                minlength="8"
-                autocomplete="new-password"
-                required
-            >
+    <nav class="auth-links">
+      <span>Уже есть аккаунт? <a href="login.html">Войти</a></span>
+      <a href="index.html">На главную</a>
+    </nav>
+  </main>
 
-            <button type="submit">Зарегистрироваться</button>
+  <script>
+    const FUNCTION_URL =
+      "https://mrxxueoqdrqtbslrsbjw.supabase.co/functions/v1/kotost-auth";
 
-        </form>
+    const SUPABASE_KEY =
+      "sb_publishable_1ECYtGs_MCGe4IirZqjgEQ_1Zpdg76P";
 
-        <div id="message" class="message"></div>
+    const form = document.getElementById("registerForm");
+    const message = document.getElementById("message");
+    const button = document.getElementById("registerButton");
 
-        <div class="register-footer">
-            Уже есть аккаунт?
-            <a href="login.html">Войти</a>
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
 
-            <p>
-                <a href="index.html">← На главную</a>
-            </p>
-        </div>
-    </main>
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value;
+      const confirmPassword =
+        document.getElementById("confirmPassword").value;
 
-    <script>
-        const form = document.getElementById("registerForm");
-        const message = document.getElementById("message");
+      if (password !== confirmPassword) {
+        message.textContent = "Пароли не совпадают";
+        return;
+      }
 
-        form.addEventListener("submit", function(event) {
-            event.preventDefault();
+      message.textContent = "Создаём аккаунт...";
+      button.disabled = true;
 
-            const username =
-                document.getElementById("username").value.trim();
-
-            const password =
-                document.getElementById("password").value;
-
-            const confirmPassword =
-                document.getElementById("confirmPassword").value;
-
-            if (password !== confirmPassword) {
-                message.textContent = "Пароли не совпадают!";
-                return;
-            }
-
-            message.textContent =
-                "Регистрация пока не подключена. Скоро появится Supabase!";
+      try {
+        const response = await fetch(FUNCTION_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": SUPABASE_KEY
+          },
+          body: JSON.stringify({
+            action: "register",
+            username,
+            password
+          })
         });
-    </script>
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Не удалось создать аккаунт");
+        }
+
+        if (!data.access_token || !data.user) {
+          message.textContent =
+            data.error || "Аккаунт создан. Теперь войди.";
+          setTimeout(() => {
+            window.location.href = "login.html";
+          }, 2000);
+          return;
+        }
+
+        localStorage.setItem("kotost_access_token", data.access_token);
+        localStorage.setItem("kotost_refresh_token", data.refresh_token);
+        localStorage.setItem("kotost_username", data.user.username);
+
+        message.textContent = "Аккаунт создан!";
+
+        setTimeout(() => {
+          window.location.href = "index.html";
+        }, 1000);
+
+      } catch (error) {
+        message.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
 
 </body>
 </html>
