@@ -13,32 +13,27 @@ const form = document.getElementById("chatForm");
 const sendButton = document.getElementById("sendButton");
 const status = document.getElementById("status");
 const usernameElement = document.getElementById("username");
+const creditsElement = document.getElementById("credits");
 const logoutButton = document.getElementById("logoutButton");
 const welcome = document.getElementById("welcome");
+const modelSelect = document.getElementById("modelSelect");
 
 const accessToken = localStorage.getItem("kotost_access_token");
 const username = localStorage.getItem("kotost_username");
 
-// Проверка входа
 if (!accessToken) {
   window.location.href = "login.html";
 }
 
-// Отображение пользователя
 usernameElement.textContent = username || "Пользователь";
 
-// Создание отображения котенов
-const creditsElement = document.createElement("span");
+function showCredits(balance) {
+  creditsElement.textContent =
+    `🐾 ${Number(balance).toLocaleString("ru-RU")}`;
+}
 
-creditsElement.textContent = "🐾 Котены: загрузка...";
-creditsElement.style.marginLeft = "12px";
-creditsElement.style.fontWeight = "bold";
-
-usernameElement.insertAdjacentElement("afterend", creditsElement);
-
-// Получение баланса котенов
 async function loadCredits() {
-  creditsElement.textContent = "🐾 Котены: загрузка...";
+  creditsElement.textContent = "🐾 ...";
 
   try {
     const response = await fetch(
@@ -57,26 +52,18 @@ async function loadCredits() {
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.message || data.error || "Ошибка загрузки");
+      throw new Error(data.message || data.error || "Ошибка загрузки котенов");
     }
 
-    if (typeof data.balance !== "number") {
-      throw new Error("Некорректный баланс");
-    }
-
-    creditsElement.textContent =
-      `🐾 Котены: ${data.balance.toLocaleString("ru-RU")}`;
-
+    showCredits(data.balance);
   } catch (error) {
-    creditsElement.textContent = "🐾 Котены: ошибка";
+    creditsElement.textContent = "🐾 Ошибка";
     console.error("Kotost credits:", error);
   }
 }
 
-// Загружаем котены при открытии чата
 loadCredits();
 
-// Выход из аккаунта
 logoutButton.addEventListener("click", () => {
   localStorage.removeItem("kotost_access_token");
   localStorage.removeItem("kotost_refresh_token");
@@ -85,7 +72,6 @@ logoutButton.addEventListener("click", () => {
   window.location.href = "index.html";
 });
 
-// Добавление сообщения
 function addMessage(text, type) {
   if (welcome) {
     welcome.remove();
@@ -101,8 +87,9 @@ function addMessage(text, type) {
   return message;
 }
 
-// Отправка запроса ИИ
 async function sendMessage(messageText) {
+  const selectedModel = modelSelect.value;
+
   const response = await fetch(FUNCTION_URL, {
     method: "POST",
     headers: {
@@ -111,7 +98,8 @@ async function sendMessage(messageText) {
       "Authorization": `Bearer ${accessToken}`
     },
     body: JSON.stringify({
-      message: messageText
+      message: messageText,
+      model: selectedModel
     })
   });
 
@@ -121,6 +109,10 @@ async function sendMessage(messageText) {
     data = await response.json();
   } catch {
     throw new Error(`Сервер вернул некорректный ответ: ${response.status}`);
+  }
+
+  if (typeof data.balance === "number") {
+    showCredits(data.balance);
   }
 
   if (!response.ok) {
@@ -134,7 +126,6 @@ async function sendMessage(messageText) {
   return data.answer;
 }
 
-// Обработка отправки сообщения
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
 
@@ -150,7 +141,8 @@ form.addEventListener("submit", async (event) => {
   input.focus();
 
   sendButton.disabled = true;
-  status.textContent = "Котость AI думает...";
+  modelSelect.disabled = true;
+  status.textContent = "Kotost 1.1 думает...";
 
   const loadingMessage = addMessage("Печатает...", "ai-message");
 
@@ -158,19 +150,19 @@ form.addEventListener("submit", async (event) => {
     const answer = await sendMessage(messageText);
 
     loadingMessage.textContent = answer;
-    status.textContent = "";
+    status.textContent = "Списано 10 котенов.";
   } catch (error) {
     loadingMessage.textContent = `Ошибка: ${error.message}`;
     status.textContent = "Не удалось получить ответ.";
     console.error("Kotost AI:", error);
   } finally {
     sendButton.disabled = false;
+    modelSelect.disabled = false;
     input.focus();
     messages.scrollTop = messages.scrollHeight;
   }
 });
 
-// Enter отправляет сообщение, Shift + Enter переносит строку
 input.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.shiftKey) {
     event.preventDefault();
