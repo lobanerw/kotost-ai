@@ -1,0 +1,190 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Чат — Kotost AI</title>
+  <link rel="stylesheet" href="css/style.css">
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #101018;
+      color: #f5f5fa;
+      font-family: Arial, sans-serif;
+    }
+
+    .chat-header {
+      height: 65px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #191923;
+      border-bottom: 1px solid #30303e;
+    }
+
+    .logo {
+      color: #a78bfa;
+      font-size: 22px;
+      font-weight: bold;
+      text-decoration: none;
+    }
+
+    .account {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: #c8c8d5;
+    }
+
+    .logout {
+      background: #292938;
+      color: white;
+      border: 0;
+      border-radius: 9px;
+      padding: 9px 13px;
+      cursor: pointer;
+    }
+
+    .chat {
+      width: min(850px, 100%);
+      height: calc(100vh - 65px);
+      margin: auto;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: 10px 0 20px;
+    }
+
+    .welcome {
+      margin: auto;
+      text-align: center;
+      color: #b9b9c9;
+    }
+
+    .welcome h1 {
+      color: white;
+      font-size: 30px;
+    }
+
+    .message {
+      max-width: 85%;
+      padding: 13px 16px;
+      border-radius: 15px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .user-message {
+      align-self: flex-end;
+      background: #6848c7;
+    }
+
+    .ai-message {
+      align-self: flex-start;
+      background: #242432;
+      border: 1px solid #353545;
+    }
+
+    .composer {
+      display: flex;
+      gap: 10px;
+      padding: 12px;
+      background: #191923;
+      border: 1px solid #353545;
+      border-radius: 15px;
+    }
+
+    .composer textarea {
+      flex: 1;
+      resize: none;
+      min-height: 45px;
+      max-height: 150px;
+      padding: 12px;
+      background: transparent;
+      color: white;
+      border: 0;
+      outline: none;
+      font: inherit;
+    }
+
+    .send {
+      align-self: flex-end;
+      padding: 12px 19px;
+      border: 0;
+      border-radius: 10px;
+      background: #8b5cf6;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .send:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .status {
+      min-height: 22px;
+      padding: 7px 4px;
+      color: #aaaabd;
+      font-size: 13px;
+    }
+
+    @media (max-width: 550px) {
+      .chat-header { padding: 0 12px; }
+      .chat { padding: 12px; }
+      .account { gap: 8px; font-size: 13px; }
+      .message { max-width: 95%; }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="chat-header">
+    <a class="logo" href="index.html">🐱 Kotost AI</a>
+
+    <div class="account">
+      <span id="username">Загрузка...</span>
+      <button class="logout" id="logoutButton">Выйти</button>
+    </div>
+  </header>
+
+  <main class="chat">
+    <div class="messages" id="messages">
+      <div class="welcome" id="welcome">
+        <h1>Привет! 👋</h1>
+        <p>Я Котость AI. Чем могу помочь?</p>
+      </div>
+    </div>
+
+    <div class="status" id="status"></div>
+
+    <form class="composer" id="chatForm">
+      <textarea
+        id="messageInput"
+        placeholder="Напиши сообщение..."
+        maxlength="4000"
+        required
+      ></textarea>
+      <button class="send" id="sendButton" type="submit">➤</button>
+    </form>
+  </main>
+
+  <script src="js/chat.js"></script>
+</body>
+</html>
