@@ -20,6 +20,36 @@ let accessToken = localStorage.getItem("kotost_access_token");
 let refreshToken = localStorage.getItem("kotost_refresh_token");
 let isSending = false;
 let refreshPromise = null;
+let creditsPromise = null;
+let balanceVersion = 0;
+let displayedBalance = null;
+
+function balanceCacheKey() {
+  try {
+    const payload = accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const userId = JSON.parse(atob(payload)).sub;
+    return userId ? `kotost_balance_${userId}` : null;
+  } catch { return null; }
+}
+
+function showBalance(balance, pending = false) {
+  if (!creditsElement) return;
+  displayedBalance = balance;
+  creditsElement.textContent = `${balance.toLocaleString("ru-RU")} 🧶${pending ? " ↻" : ""}`;
+  creditsElement.title = pending
+    ? "Сохранённый баланс. Обновляем данные сервера…"
+    : "Баланс котенят. Нажмите, чтобы обновить.";
+}
+
+function saveBalance(balance) {
+  if (!Number.isFinite(balance)) return;
+  balanceVersion++;
+  showBalance(balance);
+  try {
+    const key = balanceCacheKey();
+    if (key) localStorage.setItem(key, JSON.stringify({ balance }));
+  } catch { /* Баланс работает и при недоступном хранилище. */ }
+}
 
 function hasToken(value) {
   return Boolean(value && value !== "undefined" && value !== "null");
@@ -73,6 +103,7 @@ async function performRefresh() {
     `${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,
     {
       method: "POST",
+      signal: AbortSignal.timeout(12000),
       headers: {
         "Content-Type": "application/json",
         apikey: SUPABASE_KEY
@@ -109,7 +140,8 @@ async function authorizedFetch(url, options = {}) {
 
   let response = await fetch(url, {
     ...options,
-    headers
+    headers,
+    signal: AbortSignal.timeout(12000)
   });
 
   if (response.status === 401) {
@@ -119,7 +151,8 @@ async function authorizedFetch(url, options = {}) {
 
     response = await fetch(url, {
       ...options,
-      headers
+      headers,
+      signal: AbortSignal.timeout(12000)
     });
   }
 
@@ -129,8 +162,22 @@ async function authorizedFetch(url, options = {}) {
 // Загрузка баланса котенят
 async function loadCredits() {
   if (!creditsElement) return;
-
+  if (creditsPromise) return creditsPromise;
+  creditsPromise = updateCredits();
   try {
+    return await creditsPromise;
+  } finally {
+    creditsPromise = null;
+  }
+}
+
+async function updateCredits() {
+  const version = balanceVersion;
+  if (displayedBalance !== null) showBalance(displayedBalance, true);
+  else creditsElement.textContent = "🐾 Загрузка…";
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+   try {
     const response = await authorizedFetch(
       `${SUPABASE_URL}/rest/v1/rpc/kotost_get_credits`,
       {
@@ -145,20 +192,44 @@ async function loadCredits() {
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.message || data.error || "Не удалось загрузить баланс");
+      const error = new Error(data.message || data.error || "Не удалось загрузить баланс");
+      error.retryable = response.status === 429 || response.status >= 500;
+      throw error;
     }
 
     const balance = Number(typeof data === "number" || typeof data === "string"
       ? data : data?.balance);
     if (!Number.isFinite(balance)) throw new Error("Некорректный баланс");
 
-    creditsElement.textContent =
-      `${Number(balance).toLocaleString("ru-RU")} 🧶`;
+    if (version === balanceVersion) saveBalance(balance);
+    return;
 
   } catch (error) {
+    if (version !== balanceVersion) return;
+    if (attempt === 0 && error.retryable !== false) continue;
     console.error("Ошибка баланса:", error);
-    creditsElement.textContent = "Баланс недоступен";
+    if (displayedBalance !== null) {
+      creditsElement.textContent = `${displayedBalance.toLocaleString("ru-RU")} 🧶 ⚠`;
+      creditsElement.title = "Сохранённый баланс: сервер не ответил. Нажмите, чтобы повторить.";
+    } else {
+      creditsElement.textContent = "Повторить загрузку котенят ↻";
+      creditsElement.title = "Не удалось получить баланс. Нажмите, чтобы повторить.";
+    }
+   }
   }
+}
+
+if (creditsElement) {
+  creditsElement.tabIndex = 0;
+  creditsElement.setAttribute("role", "button");
+  creditsElement.style.cursor = "pointer";
+  creditsElement.addEventListener("click", () => { void loadCredits(); });
+  creditsElement.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      void loadCredits();
+    }
+  });
 }
 
 // Добавление сообщения в чат
@@ -266,10 +337,9 @@ if (form) {
       loadingMessage.textContent = data.answer;
 
       if (creditsElement && typeof data.balance === "number") {
-        creditsElement.textContent =
-          `${data.balance.toLocaleString("ru-RU")} 🧶`;
+        saveBalance(data.balance);
       } else {
-        await loadCredits();
+        void loadCredits();
       }
 
       status.textContent =
@@ -283,7 +353,7 @@ if (form) {
 
       status.textContent = "Не удалось получить ответ.";
 
-      await loadCredits();
+      void loadCredits();
 
     } finally {
       isSending = false;
@@ -309,6 +379,11 @@ if (input) {
 
 // Запуск чата
 async function initializeChat() {
+  try {
+    const key = balanceCacheKey();
+    const cached = key && JSON.parse(localStorage.getItem(key));
+    if (cached && Number.isFinite(cached.balance)) showBalance(cached.balance, true);
+  } catch { /* Повреждённый кеш заменится ответом сервера. */ }
   await loadCredits();
 }
 
