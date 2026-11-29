@@ -27,6 +27,55 @@ if (!accessToken) {
 // Отображение пользователя
 usernameElement.textContent = username || "Пользователь";
 
+// Создание отображения котенов
+const creditsElement = document.createElement("span");
+
+creditsElement.textContent = "🐾 Котены: загрузка...";
+creditsElement.style.marginLeft = "12px";
+creditsElement.style.fontWeight = "bold";
+
+usernameElement.insertAdjacentElement("afterend", creditsElement);
+
+// Получение баланса котенов
+async function loadCredits() {
+  creditsElement.textContent = "🐾 Котены: загрузка...";
+
+  try {
+    const response = await fetch(
+      `${SUPABASE_URL}/rest/v1/rpc/kotost_get_credits`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_KEY,
+          "Authorization": `Bearer ${accessToken}`
+        },
+        body: JSON.stringify({})
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || data.error || "Ошибка загрузки");
+    }
+
+    if (typeof data.balance !== "number") {
+      throw new Error("Некорректный баланс");
+    }
+
+    creditsElement.textContent =
+      `🐾 Котены: ${data.balance.toLocaleString("ru-RU")}`;
+
+  } catch (error) {
+    creditsElement.textContent = "🐾 Котены: ошибка";
+    console.error("Kotost credits:", error);
+  }
+}
+
+// Загружаем котены при открытии чата
+loadCredits();
+
 // Выход из аккаунта
 logoutButton.addEventListener("click", () => {
   localStorage.removeItem("kotost_access_token");
