@@ -1,243 +1,376 @@
 
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Чат — Kotost AI</title>
-  <link rel="stylesheet" href="css/style.css">
+const SUPABASE_URL = "https://mrxxueoqdrqtbslrsbjw.supabase.co";
 
-  <style>
-    * { box-sizing: border-box; }
+const SUPABASE_KEY =
+  "sb_publishable_1ECYtGs_MCGe4IirZqjgEQ_1Zpdg76P";
 
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: #101018;
-      color: #f5f5fa;
-      font-family: Arial, sans-serif;
-    }
+const FUNCTION_URL =
+  `${SUPABASE_URL}/functions/v1/kotostchat`;
 
-    .chat-header {
-      min-height: 65px;
-      padding: 0 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: #191923;
-      border-bottom: 1px solid #30303e;
-    }
+const messages = document.getElementById("messages");
+const input = document.getElementById("messageInput");
+const form = document.getElementById("chatForm");
+const sendButton = document.getElementById("sendButton");
+const status = document.getElementById("status");
+const usernameElement = document.getElementById("username");
+const creditsElement = document.getElementById("credits");
+const logoutButton = document.getElementById("logoutButton");
+const welcome = document.getElementById("welcome");
+const modelSelect = document.getElementById("modelSelect");
 
-    .logo {
-      color: #a78bfa;
-      font-size: 22px;
-      font-weight: bold;
-      text-decoration: none;
-    }
+const accessToken = localStorage.getItem("kotost_access_token");
+const username = localStorage.getItem("kotost_username");
 
-    .account {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      color: #c8c8d5;
-    }
+if (!accessToken) {
+  window.location.href = "login.html";
+}
 
-    .logout {
-      background: #292938;
-      color: white;
-      border: 0;
-      border-radius: 9px;
-      padding: 9px 13px;
-      cursor: pointer;
-    }
+usernameElement.textContent = username || "Пользователь";
 
-    .chat {
-      width: min(850px, 100%);
-      height: calc(100vh - 65px);
-      margin: auto;
-      display: flex;
-      flex-direction: column;
-      padding: 20px;
-    }
+// Получение и отображение котенов
+function showCredits(balance) {
+  creditsElement.textContent =
+    `🐾 ${Number(balance).toLocaleString("ru-RU")}`;
+}
 
-    .messages {
-      flex: 1;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      padding: 10px 0 20px;
-    }
+async function loadCredits() {
+  creditsElement.textContent = "🐾 Загрузка...";
 
-    .welcome {
-      margin: auto;
-      text-align: center;
-      color: #b9b9c9;
-    }
-
-    .welcome h1 {
-      color: white;
-      font-size: 30px;
-    }
-
-    .message {
-      max-width: 85%;
-      padding: 13px 16px;
-      border-radius: 15px;
-      line-height: 1.5;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
-
-    .user-message {
-      align-self: flex-end;
-      background: #6848c7;
-    }
-
-    .ai-message {
-      align-self: flex-start;
-      background: #242432;
-      border: 1px solid #353545;
-    }
-
-    .composer {
-      display: flex;
-      align-items: stretch;
-      gap: 10px;
-      padding: 12px;
-      background: #191923;
-      border: 1px solid #353545;
-      border-radius: 15px;
-    }
-
-    .composer textarea {
-      flex: 1;
-      min-width: 0;
-      resize: none;
-      min-height: 45px;
-      max-height: 150px;
-      padding: 12px;
-      background: transparent;
-      color: white;
-      border: 0;
-      outline: none;
-      font: inherit;
-    }
-
-    .model-select {
-      align-self: flex-end;
-      min-height: 45px;
-      max-width: 160px;
-      padding: 0 10px;
-      background: #292938;
-      color: white;
-      border: 1px solid #454557;
-      border-radius: 10px;
-      font: inherit;
-      cursor: pointer;
-    }
-
-    .send {
-      align-self: flex-end;
-      min-height: 45px;
-      padding: 12px 19px;
-      border: 0;
-      border-radius: 10px;
-      background: #8b5cf6;
-      color: white;
-      font-weight: bold;
-      cursor: pointer;
-    }
-
-    .send:disabled,
-    .model-select:disabled {
-      opacity: .5;
-      cursor: not-allowed;
-    }
-
-    .status {
-      min-height: 22px;
-      padding: 7px 4px;
-      color: #aaaabd;
-      font-size: 13px;
-    }
-
-    @media (max-width: 550px) {
-      .chat-header {
-        padding: 10px 12px;
-        gap: 8px;
+  try {
+    const response = await fetch(
+      `${SUPABASE_URL}/rest/v1/rpc/kotost_get_credits`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_KEY,
+          "Authorization": `Bearer ${accessToken}`
+        },
+        body: JSON.stringify({})
       }
+    );
 
-      .chat {
-        padding: 12px;
-      }
+    const data = await response.json();
 
-      .account {
-        gap: 8px;
-        font-size: 12px;
-      }
-
-      .message {
-        max-width: 95%;
-      }
-
-      .composer {
-        flex-wrap: wrap;
-      }
-
-      .composer textarea {
-        flex-basis: 100%;
-      }
-
-      .model-select {
-        flex: 1;
-        max-width: none;
-      }
+    if (!response.ok) {
+      throw new Error(
+        data.message || data.error || "Не удалось загрузить котены"
+      );
     }
-  </style>
-</head>
 
-<body>
-  <header class="chat-header">
-    <a class="logo" href="index.html">🐱 Kotost AI</a>
+    if (typeof data.balance !== "number") {
+      throw new Error("Сервер вернул неправильный баланс");
+    }
 
-    <div class="account">
-      <span id="username">Загрузка...</span>
-      <span id="credits">🐾 Загрузка...</span>
-      <button class="logout" id="logoutButton">Выйти</button>
-    </div>
-  </header>
+    showCredits(data.balance);
+  } catch (error) {
+    creditsElement.textContent = "🐾 Ошибка";
+    console.error("Kotost credits:", error);
+  }
+}
 
-  <main class="chat">
-    <div class="messages" id="messages">
-      <div class="welcome" id="welcome">
-        <h1>Привет! 👋</h1>
-        <p>Я Котость AI. Чем могу помочь?</p>
-      </div>
-    </div>
+loadCredits();
 
-    <div class="status" id="status"></div>
+// Выход из аккаунта
+logoutButton.addEventListener("click", () => {
+  localStorage.removeItem("kotost_access_token");
+  localStorage.removeItem("kotost_refresh_token");
+  localStorage.removeItem("kotost_username");
 
-    <form class="composer" id="chatForm">
-      <textarea
-        id="messageInput"
-        placeholder="Напиши сообщение..."
-        maxlength="4000"
-        required
-      ></textarea>
+  window.location.href = "index.html";
+});
 
-      <select
-        class="model-select"
-        id="modelSelect"
-        aria-label="Выбор модели"
-      >
-        <option value="kotost-1.1">🐱 Kotost 1.1</option>
-      </select>
+// Добавление сообщения
+function addMessage(text, type) {
+  if (welcome) {
+    welcome.remove();
+  }
 
-      <button class="send" id="sendButton" type="submit">➤</button>
-    </form>
-  </main>
+  const message = document.createElement("div");
+  message.className = `message ${type}`;
+  message.textContent = text;
 
-  <script src="js/chat.js"></script>
-</body>
-</html>
+  messages.appendChild(message);
+  messages.scrollTop = messages.scrollHeight;
+
+  return message;
+}
+
+// Запрос к Kotost AI
+async function sendMessage(messageText) {
+  const response = await fetch(FUNCTION_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "apikey": SUPABASE_KEY,
+      "Authorization": `Bearer ${accessToken}`
+    },
+    body: JSON.stringify({
+      message: messageText,
+      model: modelSelect.value
+    })
+  });
+
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error(
+      `Сервер вернул некорректный ответ: ${response.status}`
+    );
+  }
+
+  if (typeof data.balance === "number") {
+    showCredits(data.balance);
+  }
+
+  if (!response.ok) {
+    throw new Error(data.error || `Ошибка сервера: ${response.status}`);
+  }
+
+  if (typeof data.answer !== "string" || !data.answer.trim()) {
+    throw new Error("ИИ не вернул ответ.");
+  }
+
+  return data;
+}
+
+// Отправка сообщения
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const messageText = input.value.trim();
+
+  if (!messageText || sendButton.disabled) {
+    return;
+  }
+
+  addMessage(messageText, "user-message");
+
+  input.value = "";
+  input.focus();
+
+  sendButton.disabled = true;
+  modelSelect.disabled = true;
+  status.textContent = `${modelSelect.options[modelSelect.selectedIndex].text} думает...`;
+
+  const loadingMessage = addMessage("Печатает...", "ai-message");
+
+  try {
+    const data = await sendMessage(messageText);
+
+    loadingMessage.textContent = data.answer;
+    status.textContent = `Списано ${data.cost} котенов.`;
+
+  } catch (error) {
+    loadingMessage.textContent = `Ошибка: ${error.message}`;
+    status.textContent = "Не удалось получить ответ.";
+    console.error("Kotost AI:", error);
+
+    // Обновляем баланс на случай отказа из-за нехватки котенов
+    await loadCredits();
+
+  } finally {
+    sendButton.disabled = false;
+    modelSelect.disabled = false;
+    input.focus();
+    messages.scrollTop = messages.scrollHeight;
+  }
+});
+
+// Enter отправляет сообщение, Shift + Enter переносит строку
+input.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    form.requestSubmit();
+  }
+});
+
+const SUPABASE_URL = "https://mrxxueoqdrqtbslrsbjw.supabase.co";
+
+const SUPABASE_KEY =
+  "sb_publishable_1ECYtGs_MCGe4IirZqjgEQ_1Zpdg76P";
+
+const FUNCTION_URL =
+  `${SUPABASE_URL}/functions/v1/kotostchat`;
+
+const messages = document.getElementById("messages");
+const input = document.getElementById("messageInput");
+const form = document.getElementById("chatForm");
+const sendButton = document.getElementById("sendButton");
+const status = document.getElementById("status");
+const usernameElement = document.getElementById("username");
+const creditsElement = document.getElementById("credits");
+const logoutButton = document.getElementById("logoutButton");
+const welcome = document.getElementById("welcome");
+const modelSelect = document.getElementById("modelSelect");
+
+const accessToken = localStorage.getItem("kotost_access_token");
+const username = localStorage.getItem("kotost_username");
+
+if (!accessToken) {
+  window.location.href = "login.html";
+}
+
+usernameElement.textContent = username || "Пользователь";
+
+// Получение и отображение котенов
+function showCredits(balance) {
+  creditsElement.textContent =
+    `🐾 ${Number(balance).toLocaleString("ru-RU")}`;
+}
+
+async function loadCredits() {
+  creditsElement.textContent = "🐾 Загрузка...";
+
+  try {
+    const response = await fetch(
+      `${SUPABASE_URL}/rest/v1/rpc/kotost_get_credits`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_KEY,
+          "Authorization": `Bearer ${accessToken}`
+        },
+        body: JSON.stringify({})
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.message || data.error || "Не удалось загрузить котены"
+      );
+    }
+
+    if (typeof data.balance !== "number") {
+      throw new Error("Сервер вернул неправильный баланс");
+    }
+
+    showCredits(data.balance);
+  } catch (error) {
+    creditsElement.textContent = "🐾 Ошибка";
+    console.error("Kotost credits:", error);
+  }
+}
+
+loadCredits();
+
+// Выход из аккаунта
+logoutButton.addEventListener("click", () => {
+  localStorage.removeItem("kotost_access_token");
+  localStorage.removeItem("kotost_refresh_token");
+  localStorage.removeItem("kotost_username");
+
+  window.location.href = "index.html";
+});
+
+// Добавление сообщения
+function addMessage(text, type) {
+  if (welcome) {
+    welcome.remove();
+  }
+
+  const message = document.createElement("div");
+  message.className = `message ${type}`;
+  message.textContent = text;
+
+  messages.appendChild(message);
+  messages.scrollTop = messages.scrollHeight;
+
+  return message;
+}
+
+// Запрос к Kotost AI
+async function sendMessage(messageText) {
+  const response = await fetch(FUNCTION_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "apikey": SUPABASE_KEY,
+      "Authorization": `Bearer ${accessToken}`
+    },
+    body: JSON.stringify({
+      message: messageText,
+      model: modelSelect.value
+    })
+  });
+
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error(
+      `Сервер вернул некорректный ответ: ${response.status}`
+    );
+  }
+
+  if (typeof data.balance === "number") {
+    showCredits(data.balance);
+  }
+
+  if (!response.ok) {
+    throw new Error(data.error || `Ошибка сервера: ${response.status}`);
+  }
+
+  if (typeof data.answer !== "string" || !data.answer.trim()) {
+    throw new Error("ИИ не вернул ответ.");
+  }
+
+  return data;
+}
+
+// Отправка сообщения
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const messageText = input.value.trim();
+
+  if (!messageText || sendButton.disabled) {
+    return;
+  }
+
+  addMessage(messageText, "user-message");
+
+  input.value = "";
+  input.focus();
+
+  sendButton.disabled = true;
+  modelSelect.disabled = true;
+  status.textContent = `${modelSelect.options[modelSelect.selectedIndex].text} думает...`;
+
+  const loadingMessage = addMessage("Печатает...", "ai-message");
+
+  try {
+    const data = await sendMessage(messageText);
+
+    loadingMessage.textContent = data.answer;
+    status.textContent = `Списано ${data.cost} котенов.`;
+
+  } catch (error) {
+    loadingMessage.textContent = `Ошибка: ${error.message}`;
+    status.textContent = "Не удалось получить ответ.";
+    console.error("Kotost AI:", error);
+
+    // Обновляем баланс на случай отказа из-за нехватки котенов
+    await loadCredits();
+
+  } finally {
+    sendButton.disabled = false;
+    modelSelect.disabled = false;
+    input.focus();
+    messages.scrollTop = messages.scrollHeight;
+  }
+});
+
+// Enter отправляет сообщение, Shift + Enter переносит строку
+input.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    form.requestSubmit();
+  }
+});
