@@ -1,0 +1,153 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход | Kotost AI</title>
+    <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 420px;
+            padding: 36px;
+            border: 1px solid #343044;
+            border-radius: 20px;
+            background: #171522;
+        }
+
+        .login-card h1 {
+            margin-bottom: 8px;
+            color: white;
+        }
+
+        .login-card p {
+            color: #aaa5ba;
+            margin-bottom: 28px;
+        }
+
+        .login-card label {
+            display: block;
+            color: #ddd8eb;
+            margin-bottom: 6px;
+        }
+
+        .login-card input {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 14px;
+            margin: 0 0 18px;
+            border: 1px solid #393449;
+            border-radius: 10px;
+            background: #211e2d;
+            color: white;
+            font-size: 15px;
+        }
+
+        .login-card input:focus {
+            outline: none;
+            border-color: #9165e8;
+        }
+
+        .login-card button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            background: #9165e8;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .login-card button:hover {
+            background: #a47af3;
+        }
+
+        .login-footer {
+            margin-top: 22px;
+            text-align: center;
+            color: #aaa5ba;
+        }
+
+        .login-card a {
+            color: #b99aff;
+            text-decoration: none;
+        }
+
+        .login-card a:hover {
+            text-decoration: underline;
+        }
+
+        .message {
+            margin-top: 16px;
+            color: #ffb6b6;
+            text-align: center;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="login-card">
+        <h1>Вход в Kotost AI</h1>
+        <p>Войди в аккаунт, чтобы продолжить.</p>
+
+        <form id="loginForm">
+
+            <label for="username">Логин</label>
+            <input
+                id="username"
+                type="text"
+                placeholder="Твой логин"
+                autocomplete="username"
+                required
+            >
+
+            <label for="password">Пароль</label>
+            <input
+                id="password"
+                type="password"
+                placeholder="Твой пароль"
+                autocomplete="current-password"
+                required
+            >
+
+            <button type="submit">Войти</button>
+
+        </form>
+
+        <div id="message" class="message"></div>
+
+        <div class="login-footer">
+            Нет аккаунта?
+            <a href="register.html">Регистрация</a>
+
+            <p>
+                <a href="index.html">← На главную</a>
+            </p>
+        </div>
+    </main>
+
+    <script>
+        document.getElementById("loginForm")
+            .addEventListener("submit", function(event) {
+                event.preventDefault();
+
+                document.getElementById("message").textContent =
+                    "Авторизация пока не подключена. Скоро здесь появится Supabase!";
+            });
+    </script>
+
+</body>
+</html>
