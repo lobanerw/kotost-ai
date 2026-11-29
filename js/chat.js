@@ -104,6 +104,7 @@ async function performRefresh() {
     {
       method: "POST",
       signal: AbortSignal.timeout(12000),
+      cache: "no-store",
       headers: {
         "Content-Type": "application/json",
         apikey: SUPABASE_KEY
@@ -141,6 +142,7 @@ async function authorizedFetch(url, options = {}) {
   let response = await fetch(url, {
     ...options,
     headers,
+    cache: "no-store",
     signal: AbortSignal.timeout(12000)
   });
 
@@ -152,6 +154,7 @@ async function authorizedFetch(url, options = {}) {
     response = await fetch(url, {
       ...options,
       headers,
+      cache: "no-store",
       signal: AbortSignal.timeout(12000)
     });
   }
@@ -247,8 +250,11 @@ function addMessage(role, text) {
 
 // Отправка запроса к Kotost AI
 async function makeFunctionRequest(messageText, token) {
-  return fetch(FUNCTION_URL, {
+  const requestUrl = `${FUNCTION_URL}?request_id=${crypto.randomUUID()}`;
+  return fetch(requestUrl, {
     method: "POST",
+    cache: "no-store",
+    signal: AbortSignal.timeout(45000),
     headers: {
       "Content-Type": "application/json",
       apikey: SUPABASE_KEY,
@@ -348,10 +354,13 @@ if (form) {
     } catch (error) {
       console.error("Ошибка чата:", error);
 
-      loadingMessage.textContent =
-        `Ошибка: ${error.message}`;
+      const timedOut = error.name === "TimeoutError" || error.name === "AbortError";
+      loadingMessage.textContent = timedOut
+        ? "Ответ не получен за 45 секунд. Ожидание остановлено — можно отправить новое сообщение. Сервер мог продолжить обработку; проверьте баланс перед повтором."
+        : `Ошибка: ${error.message}`;
 
       status.textContent = "Не удалось получить ответ.";
+      if (timedOut && !input.value) input.value = messageText;
 
       void loadCredits();
 
