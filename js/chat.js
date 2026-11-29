@@ -5,7 +5,7 @@ const SUPABASE_KEY =
   "sb_publishable_1ECYtGs_MCGe4IirZqjgEQ_1Zpdg76P";
 
 const FUNCTION_URL =
-  `${SUPABASE_URL}/functions/v1/kotostchat`;
+  `${SUPABASE_URL}/functions/v1/quick-handler`;
 
 const messages = document.getElementById("messages");
 const input = document.getElementById("messageInput");
@@ -19,12 +19,15 @@ const welcome = document.getElementById("welcome");
 const accessToken = localStorage.getItem("kotost_access_token");
 const username = localStorage.getItem("kotost_username");
 
+// Проверка входа
 if (!accessToken) {
   window.location.href = "login.html";
 }
 
+// Отображение пользователя
 usernameElement.textContent = username || "Пользователь";
 
+// Выход из аккаунта
 logoutButton.addEventListener("click", () => {
   localStorage.removeItem("kotost_access_token");
   localStorage.removeItem("kotost_refresh_token");
@@ -33,6 +36,7 @@ logoutButton.addEventListener("click", () => {
   window.location.href = "index.html";
 });
 
+// Добавление сообщения
 function addMessage(text, type) {
   if (welcome) {
     welcome.remove();
@@ -48,6 +52,7 @@ function addMessage(text, type) {
   return message;
 }
 
+// Отправка запроса ИИ
 async function sendMessage(messageText) {
   const response = await fetch(FUNCTION_URL, {
     method: "POST",
@@ -61,19 +66,26 @@ async function sendMessage(messageText) {
     })
   });
 
-  const data = await response.json();
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error(`Сервер вернул некорректный ответ: ${response.status}`);
+  }
 
   if (!response.ok) {
     throw new Error(data.error || `Ошибка сервера: ${response.status}`);
   }
 
-  if (!data.answer) {
+  if (typeof data.answer !== "string" || !data.answer.trim()) {
     throw new Error("ИИ не вернул ответ.");
   }
 
   return data.answer;
 }
 
+// Обработка отправки сообщения
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
 
@@ -109,6 +121,7 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
+// Enter отправляет сообщение, Shift + Enter переносит строку
 input.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.shiftKey) {
     event.preventDefault();
