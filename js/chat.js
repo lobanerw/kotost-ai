@@ -11,7 +11,7 @@ const form = document.getElementById("chatForm");
 const sendButton = document.getElementById("sendButton");
 const status = document.getElementById("status");
 const usernameElement = document.getElementById("username");
-const logoutButton = document.getElementById("logout");
+const logoutButton = document.getElementById("logoutButton");
 const welcome = document.getElementById("welcome");
 const creditsElement = document.getElementById("credits");
 const modelSelect = document.getElementById("modelSelect");
@@ -19,9 +19,20 @@ const modelSelect = document.getElementById("modelSelect");
 let accessToken = localStorage.getItem("kotost_access_token");
 let refreshToken = localStorage.getItem("kotost_refresh_token");
 let isSending = false;
+let refreshPromise = null;
 
-if (!accessToken || !refreshToken) {
-  window.location.href = "login.html";
+function hasToken(value) {
+  return Boolean(value && value !== "undefined" && value !== "null");
+}
+
+function requireLogin() {
+  ["kotost_access_token", "kotost_refresh_token", "kotost_username"]
+    .forEach((key) => localStorage.removeItem(key));
+  window.location.replace("login.html");
+}
+
+if (!hasToken(accessToken) || !hasToken(refreshToken)) {
+  requireLogin();
 }
 
 // Имя пользователя
@@ -43,6 +54,21 @@ if (logoutButton) {
 
 // Обновление сессии
 async function refreshSession() {
+  if (refreshPromise) return refreshPromise;
+  refreshPromise = performRefresh();
+  try {
+    return await refreshPromise;
+  } finally {
+    refreshPromise = null;
+  }
+}
+
+async function performRefresh() {
+  refreshToken = localStorage.getItem("kotost_refresh_token");
+  if (!hasToken(refreshToken)) {
+    requireLogin();
+    throw new Error("Сессия завершена. Войдите заново.");
+  }
   const response = await fetch(
     `${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,
     {
@@ -60,6 +86,7 @@ async function refreshSession() {
   const data = await response.json();
 
   if (!response.ok || !data.access_token || !data.refresh_token) {
+    if ([400, 401, 403].includes(response.status)) requireLogin();
     throw new Error("Не удалось обновить сессию. Войдите заново.");
   }
 
@@ -121,10 +148,9 @@ async function loadCredits() {
       throw new Error(data.message || data.error || "Не удалось загрузить баланс");
     }
 
-    const balance =
-      typeof data === "number"
-        ? data
-        : data.balance;
+    const balance = Number(typeof data === "number" || typeof data === "string"
+      ? data : data?.balance);
+    if (!Number.isFinite(balance)) throw new Error("Некорректный баланс");
 
     creditsElement.textContent =
       `${Number(balance).toLocaleString("ru-RU")} 🧶`;
@@ -139,7 +165,7 @@ async function loadCredits() {
 function addMessage(role, text) {
   const message = document.createElement("div");
 
-  message.className = `message ${role}`;
+  message.className = `message ${role === "user" ? "user-message" : "ai-message"}`;
   message.textContent = text;
 
   messages.appendChild(message);
@@ -153,7 +179,9 @@ async function makeFunctionRequest(messageText, token) {
   return fetch(FUNCTION_URL, {
     method: "POST",
     headers: {
-      "Content-Type": "text/plain"
+      "Content-Type": "application/json",
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${token}`
     },
     body: JSON.stringify({
       message: messageText,
@@ -165,6 +193,15 @@ async function makeFunctionRequest(messageText, token) {
 
 // Получение ответа от ИИ
 async function sendMessage(messageText) {
+  accessToken = localStorage.getItem("kotost_access_token");
+  let expiresAt = 0;
+  try {
+    const payload = accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    expiresAt = Number(JSON.parse(atob(payload)).exp) * 1000;
+  } catch {
+    // Некорректный токен восстанавливается через сохранённую сессию.
+  }
+  if (!expiresAt || expiresAt < Date.now() + 60000) await refreshSession();
   let response = await makeFunctionRequest(messageText, accessToken);
 
   // Если токен устарел, обновляем его и повторяем запрос
@@ -228,7 +265,7 @@ if (form) {
 
       loadingMessage.textContent = data.answer;
 
-      if (typeof data.balance === "number") {
+      if (creditsElement && typeof data.balance === "number") {
         creditsElement.textContent =
           `${data.balance.toLocaleString("ru-RU")} 🧶`;
       } else {
