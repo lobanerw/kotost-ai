@@ -7,6 +7,55 @@
     <meta name="description" content="Kotost AI — бесплатный искусственный интеллект для повседневных задач.">
     <title>Kotost AI — искусственный интеллект</title>
     <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        .account-area {
+            position: relative;
+        }
+
+        .account-button {
+            padding: 11px 18px;
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 12px;
+            background: rgba(255,255,255,0.08);
+            color: inherit;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .account-menu {
+            position: absolute;
+            top: calc(100% + 10px);
+            right: 0;
+            z-index: 100;
+            min-width: 180px;
+            padding: 8px;
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 12px;
+            background: #19263b;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+        }
+
+        .account-menu[hidden] {
+            display: none;
+        }
+
+        .account-menu button {
+            width: 100%;
+            padding: 11px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: white;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .account-menu button:hover {
+            background: rgba(255,255,255,0.1);
+        }
+    </style>
 </head>
 <body>
 
@@ -21,9 +70,21 @@
             <a href="#about">О проекте</a>
         </nav>
 
-        <div class="header-actions">
-            <a href="login.html" class="login-button">Войти</a>
-            <a href="register.html" class="register-button">Регистрация</a>
+        <div class="header-actions" id="headerActions">
+            <a href="login.html" class="login-button" id="loginLink">Войти</a>
+            <a href="register.html" class="register-button" id="registerLink">Регистрация</a>
+
+            <div class="account-area" id="accountArea" hidden>
+                <button class="account-button" id="accountButton" type="button">
+                    👤 <span id="usernameDisplay"></span> ▾
+                </button>
+
+                <div class="account-menu" id="accountMenu" hidden>
+                    <button type="button" id="logoutButton">
+                        Выйти из аккаунта
+                    </button>
+                </div>
+            </div>
         </div>
     </header>
 
@@ -47,7 +108,7 @@
                 </p>
 
                 <div class="hero-actions">
-                    <a href="register.html" class="primary-button">
+                    <a href="register.html" class="primary-button" id="startButton">
                         Начать пользоваться <span>→</span>
                     </a>
                     <a href="#features" class="secondary-button">
@@ -152,6 +213,49 @@
 
         <span>© 2026 Kotost AI. Все права защищены.</span>
     </footer>
+
+    <script>
+        const username = localStorage.getItem("kotost_username");
+        const accessToken = localStorage.getItem("kotost_access_token");
+
+        const loginLink = document.getElementById("loginLink");
+        const registerLink = document.getElementById("registerLink");
+        const accountArea = document.getElementById("accountArea");
+        const usernameDisplay = document.getElementById("usernameDisplay");
+        const startButton = document.getElementById("startButton");
+
+        if (username && accessToken) {
+            loginLink.hidden = true;
+            registerLink.hidden = true;
+
+            accountArea.hidden = false;
+            usernameDisplay.textContent = username;
+
+            startButton.href = "chat.html";
+            startButton.innerHTML = 'Открыть Kotost AI <span>→</span>';
+        }
+
+        const accountButton = document.getElementById("accountButton");
+        const accountMenu = document.getElementById("accountMenu");
+
+        accountButton.addEventListener("click", () => {
+            accountMenu.hidden = !accountMenu.hidden;
+        });
+
+        document.addEventListener("click", (event) => {
+            if (!document.getElementById("accountArea").contains(event.target)) {
+                accountMenu.hidden = true;
+            }
+        });
+
+        document.getElementById("logoutButton").addEventListener("click", () => {
+            localStorage.removeItem("kotost_access_token");
+            localStorage.removeItem("kotost_refresh_token");
+            localStorage.removeItem("kotost_username");
+
+            window.location.reload();
+        });
+    </script>
 
 </body>
 </html>
