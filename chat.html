@@ -22,7 +22,10 @@
     }
 
     @supports (height: 100dvh) {
-      body { height: 100dvh; min-height: 0; }
+      body {
+        height: 100dvh;
+        min-height: 0;
+      }
     }
 
     header {
@@ -171,12 +174,14 @@
     .model-select {
       background: #293247;
       color: white;
+      min-height: 45px;
     }
 
     #sendButton {
       background: #8b70f5;
       color: white;
       font-weight: bold;
+      min-height: 45px;
     }
 
     button:disabled, select:disabled {
@@ -197,6 +202,14 @@
         padding: 10px;
       }
 
+      #messageInput {
+        flex-basis: 100%;
+      }
+
+      .model-select {
+        flex: 1;
+      }
+
       .message {
         max-width: 95%;
       }
@@ -212,7 +225,7 @@
     <div class="header-right">
       <span id="username">Пользователь</span>
       <span id="credits">🐾 Загрузка...</span>
-      <button id="logoutButton">Выйти</button>
+      <button id="logoutButton" type="button">Выйти</button>
     </div>
   </header>
 
@@ -240,7 +253,8 @@
         ></textarea>
 
         <select class="model-select" id="modelSelect" aria-label="Модель ИИ">
-          <option value="kotost-1.1">🐱 Kotost 1.1</option>
+          <option value="kotost-1.1">🐱 Kotost 1.1 · 10 котенят</option>
+          <option value="kotost-2.1">🧠 Kotost 2.1 · 20 котенят</option>
         </select>
 
         <button id="sendButton" type="submit">Отправить</button>
@@ -249,7 +263,7 @@
     </div>
   </main>
 
-  <script src="js/chat.js?v=20261129-4"></script>
+  <script src="js/chat.js?v=20261130-1"></script>
 
 </body>
 </html>
